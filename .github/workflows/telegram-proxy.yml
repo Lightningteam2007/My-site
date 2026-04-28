@@ -1,0 +1,35 @@
+name: Run Telegram Proxy
+
+on:
+  workflow_dispatch:  # یعنی فقط وقتی خودت دستی دکمه بزنی اجرا بشه
+  schedule:
+    - cron: '0 */6 * * *'  # هر 6 ساعت یکبار ریستارت میشه تا قطع نشه
+
+jobs:
+  proxy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install MTG Proxy
+        run: |
+          # نصب ابزار mtg
+          wget https://github.com/9seconds/mtg/releases/latest/download/mtg-linux-amd64
+          chmod +x mtg-linux-amd64
+          sudo mv mtg-linux-amd64 /usr/local/bin/mtg
+          
+          # ساخت سکرت با قابلیت Fake TLS (مهم برای دور زدن فیلتر)
+          SECRET=$(mtg generate-secret --hex google.com)
+          echo "SECRET=$SECRET" >> $GITHUB_ENV
+          
+          # اجرای پروکسی روی پورت 443
+          nohup mtg simple-run -n 1.1.1.1 0.0.0.0:443 $SECRET &
+          
+          # نمایش لینک کانفیگ نهایی (این را از لاگ اکشن کپی کن)
+          sleep 5
+          echo "================================"
+          echo "✅ Proxy is Running!"
+          echo "MTProto Link: tg://proxy?server=YOUR_SERVER_IP&port=443&secret=$SECRET"
+          echo "⚠️ 注意: YOUR_SERVER_IP را باید پیدا کنید (به پایین توجه کنید)"
+          echo "================================"
+          
+          # نگه داشتن پروسس برای جلوگیری از خاموش شدن اکشن
+          sleep 6h
